@@ -8,7 +8,8 @@ use wordcraft_doc::{Document, PartKind, StoryRef};
 use wordcraft_engine::{CmdError, Session};
 
 use crate::args::{
-    self, Command, ConvertArgs, FileArgs, JsonArgs, McpArgs, ParityArgs, Password, RenderArgs, RunArgs, TextArgs, ValidateArgs, ZoteroArgs,
+    self, BatchArgs, Command, ConvertArgs, FileArgs, JsonArgs, McpArgs, ParityArgs, Password, RenderArgs, RunArgs, TextArgs, ValidateArgs,
+    ZoteroArgs,
 };
 use crate::error::CliError;
 use crate::script;
@@ -487,6 +488,7 @@ pub(crate) fn dispatch(command: Command, io: &mut Io) -> Result<u8> {
         Command::Validate(a) => validate(a, io),
         Command::Mcp(a) => mcp(a, io).map(|()| 0),
         Command::Zotero(a) => zotero(a, io).map(|()| 0),
+        Command::Batch(a) => batch(a, io),
     }
 }
 
@@ -952,6 +954,36 @@ fn validate(a: ValidateArgs, io: &mut Io) -> Result<u8> {
         wordcraft_validate::Verdict::Pass => 0,
         wordcraft_validate::Verdict::Fail | wordcraft_validate::Verdict::Incomplete => 1,
     })
+}
+
+fn batch(a: BatchArgs, io: &mut Io) -> Result<u8> {
+    let config = a.config.as_deref().map(wordcraft_engine::batch::load_template_config).transpose().map_err(CliError::Failed)?;
+    let records = wordcraft_engine::batch::load_records_from_path(&a.data).map_err(CliError::Failed)?;
+    let job = wordcraft_engine::batch::BatchJob {
+        template_docx: a.template,
+        config,
+        records,
+        output_dir: a.out_dir,
+        formats: a.formats,
+        png_page: a.page,
+        png_scale: a.scale,
+    };
+    let report = wordcraft_engine::batch::run_batch(&job).map_err(CliError::Failed)?;
+    if a.json {
+        let out = serde_json::to_string_pretty(&report).unwrap_or_default();
+        let _ = write_stdout(io, |w| writeln!(w, "{out}"));
+    } else {
+        let _ = write_stdout(io, |w| writeln!(w, "batch: {}/{} succeeded ({} failed)", report.succeeded, report.total, report.failed));
+        for item in &report.items {
+            if let Some(err) = &item.error {
+                errln!(io, "  [{}] {}: ERROR {}", item.index, item.name, escape_text(err, false));
+            } else {
+                let paths: Vec<String> = item.outputs.iter().map(|p| p.display().to_string()).collect();
+                let _ = write_stdout(io, |w| writeln!(w, "  [{}] {} -> {}", item.index, item.name, paths.join(", ")));
+            }
+        }
+    }
+    Ok(if report.failed == 0 { 0 } else { 1 })
 }
 
 #[cfg(test)]

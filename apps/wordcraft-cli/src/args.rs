@@ -85,6 +85,9 @@ pub(crate) enum Command {
     /// runs first (for example `--cmd caret.docEnd`).
     #[command(after_help = EXIT_STATUS)]
     Zotero(ZoteroArgs),
+    /// Generate a batch of documents (.docx, .pdf, .png) from a .docx template and JSON data
+    #[command(after_help = EXIT_STATUS)]
+    Batch(BatchArgs),
 }
 
 /// How a password-protected Word file is opened.
@@ -334,6 +337,34 @@ pub(crate) struct ZoteroArgs {
     /// Zotero's port
     #[arg(long, value_name = "P")]
     pub(crate) port: Option<u16>,
+}
+
+#[derive(Args, Debug)]
+pub(crate) struct BatchArgs {
+    /// Base .docx template containing {{placeholder}} markers
+    #[arg(long, value_name = "DOCX")]
+    pub(crate) template: PathBuf,
+    /// Optional companion template config (.json) with style commands and field mappings
+    #[arg(long, value_name = "CONFIG")]
+    pub(crate) config: Option<PathBuf>,
+    /// JSON data file (object or array) or folder of .json files
+    #[arg(long, value_name = "DATA")]
+    pub(crate) data: PathBuf,
+    /// Output directory for generated documents
+    #[arg(long, value_name = "DIR")]
+    pub(crate) out_dir: PathBuf,
+    /// Comma-separated output formats (docx, pdf, png; defaults to config or docx)
+    #[arg(long, value_delimiter = ',', value_name = "FORMATS")]
+    pub(crate) formats: Vec<String>,
+    /// Page number for PNG export (1-based, default 1)
+    #[arg(long, default_value_t = 1)]
+    pub(crate) page: u32,
+    /// Scale factor for PNG export (default 2.0)
+    #[arg(long, default_value_t = 2.0)]
+    pub(crate) scale: f32,
+    /// Print batch report as JSON on stdout
+    #[arg(long)]
+    pub(crate) json: bool,
 }
 
 fn zotero_command(text: &str) -> Result<String, UsageError> {

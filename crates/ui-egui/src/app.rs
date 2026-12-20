@@ -141,6 +141,7 @@ impl WordApp {
             quit_recheck: false,
             autosave: true,
             zotero: zotero::ZoteroLink::default(),
+            assistant: assistant_pane::AssistantState::default(),
             ctx: None,
             ime_origin: false,
             user_origin: false,
@@ -446,6 +447,7 @@ impl WordApp {
             }
         }
         zotero::poll(self, ctx);
+        assistant_pane::poll(self, ctx);
         read_aloud::poll(self, ctx);
         self.clear_stale_change_picture();
         let _ = self.poll_file_dialog();

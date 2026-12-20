@@ -78,6 +78,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             show_check(ui, app, "Hide White Space", "view.hideWhiteSpace", v.hide_white_space);
+            ui.checkbox(&mut app.assistant.open, "AI & Batch");
         });
     });
     row.group(RibbonGroup::new("view.zoom", tl!("Zoom").to_string(), IconId::new("zoom").into()), |ui| {
