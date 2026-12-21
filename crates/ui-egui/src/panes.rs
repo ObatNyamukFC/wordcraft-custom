@@ -73,7 +73,7 @@ impl Pane {
             Self::RestrictEditing => "Restrict Editing",
             Self::Proofing => "Proofing",
             Self::Comments => "Comments",
-            Self::Assistant => "AI & Batch",
+            Self::Assistant => "Batch Generator",
         }
     }
 
